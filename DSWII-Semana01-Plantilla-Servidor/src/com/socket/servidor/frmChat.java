@@ -1,4 +1,5 @@
 package com.socket.servidor;
+
 import java.awt.EventQueue;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -120,9 +121,17 @@ public class frmChat extends JFrame implements ActionListener {
 		}
 	}
 	protected void actionPerformedBtnEnviar(final ActionEvent arg0) {
-
-	
-	
+		try {
+			Socket envia = new Socket(lblIP.getText(), 1025);
+			Mensaje men = new Mensaje();
+			men.setAccion("RESPUESTA");
+			men.setRespuesta(txtRespuesta.getText());
+			ObjectOutputStream salida = new ObjectOutputStream(envia.getOutputStream());
+			salida.writeObject(men);
+			salida.close();
+			envia.close();
+			
+		} catch (Exception e) { e.printStackTrace(); }
 	
 	}
 	protected void actionPerformedBtnCierre(final ActionEvent arg0) {

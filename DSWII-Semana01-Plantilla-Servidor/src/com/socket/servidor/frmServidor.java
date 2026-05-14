@@ -1,4 +1,5 @@
 package com.socket.servidor;
+
 import java.awt.EventQueue;
 import java.io.File;
 import java.io.FileInputStream;
@@ -22,6 +23,7 @@ import com.socket.entidad.Mensaje;
 import java.awt.GridLayout;
 import java.awt.FlowLayout;
 import javax.swing.JTextField;
+import javax.management.modelmbean.ModelMBeanOperationInfo;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
@@ -43,9 +45,9 @@ import javax.swing.UIManager;
 import java.awt.event.ActionListener;
 import java.awt.event.ActionEvent;
 
-public class frmServidor extends JFrame  implements MouseListener, ActionListener, Runnable{
+public class frmServidor extends JFrame  implements MouseListener, ActionListener,Runnable {
 
-	public static ControladorEquipo apEquipo=new ControladorEquipo();
+	public static ControladorEquipo apEquipo = new ControladorEquipo();
 	private String archivo ="";
 	private int PUERTO=1025;
 	
@@ -216,10 +218,11 @@ public class frmServidor extends JFrame  implements MouseListener, ActionListene
 		tblEquipos.getColumnModel().getColumn(0).setPreferredWidth(213);
 		
 		
-		//Crear Hilo
+		// Crear Hilo
+		Thread h=new Thread(this);
 		
-		Thread h = new Thread();
-		h.run();
+		// Iniciar hilo
+		h.start(); // ------------>ejecutar el método run
 	}
 	
 	public void mouseClicked(final MouseEvent arg0) {
@@ -288,16 +291,40 @@ public class frmServidor extends JFrame  implements MouseListener, ActionListene
 	}
 	
 	protected void mouseClickedTblEquipos(final MouseEvent e) {
-
+		
+		// Obtener posicion de la fila seleccionada en la tabla tblEquipos
+		int posFila = tblEquipos.getSelectedRow();
+		
+		// Obtener ip de la fila seleccionada en la tabla tblEquipos
+		String IP = tblEquipos.getValueAt(posFila, 0).toString();
+		
+		// Crear objeto de la clase frmChat
+		frmChat frm = new frmChat();
+		frm.lblIP.setText(IP);
+		frm.setVisible(true);
 	}
 	
-	//Mostrar mensaje en el JTable
+	// Mostrar mensaje en el JTable
 	void mensajeChat(Mensaje mensaje) {
-	
+		
+		// Obtener el modelo de la tabla tblMensajes
+		DefaultTableModel modelo = (DefaultTableModel)tblMensajes.getModel();
+		
+		// Adicionar al objeto "modelo" una fila con cuatro atributos (ip de origen, nombre, equipo, hora y pregunta)
+		modelo.addRow(new Object[] {mensaje.getIpOrigen(), mensaje.getNombre(), mensaje.getHora(), mensaje.getPregunta()});
+		
 	}
 
 	void listado(){
+		// Obtener modelo de la tabla tblEquipos
+		DefaultTableModel modelo = (DefaultTableModel)tblEquipos.getModel();
+		// Limpiar filas del modelo
+		modelo.setRowCount(0);
 		
+		// Bucle para realizar recorrido sobre el arreglo "data"
+		apEquipo.getData().forEach(bean -> {
+			modelo.addRow(new Object[] { bean });
+		});
 		
 	}
 	void acciones(String accion){
@@ -312,20 +339,33 @@ public class frmServidor extends JFrame  implements MouseListener, ActionListene
 	public void run() {
 		try {
 			
-			while (true) {	
-				System.out.println(1);
+			// Crear objeto de la clase ServerScoket y liberar puerto
+			ServerSocket server = new ServerSocket(1024);
+			// Declarar objeto de la clase Socket
+			Socket cliente;
+			
+			while(true) {
+				// Bloquear o activar lineas
+				// Capturar cliente que se comunica con el servidor
+				cliente=server.accept();
+				
+				// Crear objeto de la clase
+				ObjectInputStream flujo = new ObjectInputStream(cliente.getInputStream());
+				
+				// Desealizar los bytes que tiene l flujo
+				Mensaje men = (Mensaje)flujo.readObject();
+				
+				// Validar acccion
+				if(men.getAccion().equals("PREGUNTA")) {
+					mensajeChat(men);
+					apEquipo.adicionar(men.getIpOrigen());
+					listado();
+				}
 			}
 			
 		} catch (Exception e) { e.printStackTrace(); }
-		
 	}
 
 	
+	
 }
-
-
-
-
-
-
-

@@ -9,9 +9,9 @@ public class ControladorEquipo {
 		data=new HashSet<>();
 	}
 	
-	public void adicionar(String nom) {
-		if(!data.contains(nom))
-			data.add(nom);
+	public void adicionar(String ip) {
+		if(!data.contains(ip))
+			data.add(ip);
 	}
 
 	public void eliminar(String nom) {
@@ -29,4 +29,3 @@ public class ControladorEquipo {
 	}
 	
 }
-

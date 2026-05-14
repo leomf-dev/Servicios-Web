@@ -1,4 +1,5 @@
 package com.socket.cliente;
+
 import java.awt.EventQueue;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
@@ -21,12 +22,14 @@ import java.net.UnknownHostException;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.text.SimpleDateFormat;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Date;
 import java.awt.event.ActionEvent;
 import javax.swing.JScrollPane;
 import javax.swing.ImageIcon;
 
-public class frmCliente extends JFrame implements ActionListener{
+public class frmCliente extends JFrame implements ActionListener, Runnable{
 	
 	private JPanel contentPane;
 	private JTextArea txtS;
@@ -98,7 +101,8 @@ public class frmCliente extends JFrame implements ActionListener{
 		
 		
 		//Hilo
-		
+		Thread h = new Thread(this);
+		h.start();
 		
 	}
 	public void actionPerformed(final ActionEvent arg0) {
@@ -109,9 +113,40 @@ public class frmCliente extends JFrame implements ActionListener{
 			actionPerformedBtnEnviar(arg0);
 		}
 	}
+	
 	protected void actionPerformedBtnEnviar(final ActionEvent arg0) {
-		
-		
+		try {
+			
+			// Crear objeto de la clase Socket, indicar servidor y puerto
+			Socket envia = new Socket("localhost",1024);
+			
+			// Crear objeto de la clase 
+			InetAddress  IP;
+			IP = InetAddress.getLocalHost();
+			
+			// Crear objeto de la clase mensaje 
+			Mensaje m = new Mensaje();
+			
+			// Setear 5 atributos 
+			m.setAccion("PREGUNTA");
+			m.setIpOrigen(IP.getHostAddress());
+			m.setNombre(IP.getHostName());
+			m.setHora(DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss").format(LocalDateTime.now()));
+			m.setPregunta(txtPregunta.getText());
+			
+			// Crear objeto de la clase 
+			ObjectOutputStream  stream = new ObjectOutputStream(envia.getOutputStream());
+			
+			// Serializar objeto "m"dentro del objeto "stream"
+			stream.writeObject(m);
+			
+			// Cerrar stream 
+			stream.close();
+			
+			// Cerrar envia
+			envia.close();
+			
+		} catch (Exception e) { e.printStackTrace(); }
 	}
 	
 	protected void actionPerformedBtnCierre(ActionEvent arg0){
@@ -120,6 +155,24 @@ public class frmCliente extends JFrame implements ActionListener{
 	
 	void tipoAccion(String accion){
 
+	}
+
+	@Override
+	public void run() {
+		try {
+			ServerSocket server = new ServerSocket(1025);
+			Socket socket;
+			
+			while (true) {
+				socket = server.accept();
+				ObjectInputStream stream = new ObjectInputStream(socket.getInputStream());
+				Mensaje m = (Mensaje)stream.readObject();
+				if(m.getAccion().equals("RESPUESTA")) {
+					txtS.append("[SERVIDOR : ] " + m.getRespuesta() + "\n");
+				}
+			}
+			
+		} catch (Exception e) { e.printStackTrace(); }
 	}
 		
 }
